@@ -1718,7 +1718,7 @@ function renderPlanningFocus(){
     const clientTag = i.client || 'Non classé';
     const dateStr = planningStartDate(i);
     const dateLabel = dateStr ? fmtISO(parseISO(dateStr)) : '—';
-    return `<div class="planning-row ${i.urgent?'is-urgent':''}" data-open-id="${i.id}" style="cursor:pointer;">
+    return `<div class="planning-row ${i.urgent?'is-urgent':''}" draggable="true" data-drag-focus-id="${i.id}" data-open-id="${i.id}" style="cursor:grab;">
       ${badgeHtml(i.statut)}${i.urgent?urgentBadgeHtml():''}
       <span class="nd">${i.nd||'(sans numéro)'}</span>
       <span class="ville">${i.ville||'ville non renseignée'}</span>
@@ -1726,9 +1726,10 @@ function renderPlanningFocus(){
       <span class="mono" style="font-size:11px;color:var(--slate);margin-left:auto;">${dateLabel}</span>
     </div>`;
   }
-  function weekBlock(title, list){
+  function weekBlock(title, list, dropWeekKey){
     const body = list.length ? list.map(rowHtml).join("") : `<div class="planning-empty">Aucun dossier.</div>`;
-    return `<div class="planning-week">
+    const dropAttr = dropWeekKey ? ` data-drop-week="${dropWeekKey}"` : '';
+    return `<div class="planning-week"${dropAttr}>
       <div class="planning-week-head"><span>${title}</span><span class="semaine-charge">${list.length} dossier${list.length>1?'s':''}</span></div>
       ${body}
     </div>`;
@@ -1740,13 +1741,33 @@ function renderPlanningFocus(){
     const mon = parseISO(key);
     const sun = new Date(mon); sun.setDate(sun.getDate()+6);
     const label = idx===0 ? `Semaine en cours — du ${fmtISO(mon)} au ${fmtISO(sun)}` : `Semaine du ${fmtISO(mon)} au ${fmtISO(sun)}`;
-    html += weekBlock(label, byWeek[key]);
+    html += weekBlock(label, byWeek[key], key);
   });
   if (undated.length) html += weekBlock('Sans date de travaux renseignée', undated);
 
   el.innerHTML = html || `<p class="empty-note">Aucun dossier Pré-planifié ou Planifié pour l'instant.</p>`;
   el.querySelectorAll('[data-open-id]').forEach(row=>{
     row.addEventListener('click', ()=> openDetail(row.dataset.openId));
+  });
+
+  // glisser-déposer d'une semaine à l'autre dans la vue liste
+  el.querySelectorAll('[data-drag-focus-id]').forEach(row=>{
+    row.addEventListener('dragstart', (e)=>{
+      e.dataTransfer.setData('text/plain', row.dataset.dragFocusId);
+      e.dataTransfer.effectAllowed = 'move';
+      e.stopPropagation();
+    });
+  });
+  el.querySelectorAll('[data-drop-week]').forEach(block=>{
+    block.addEventListener('dragover', (e)=>{ e.preventDefault(); block.classList.add('cal-dropover'); });
+    block.addEventListener('dragleave', ()=> block.classList.remove('cal-dropover'));
+    block.addEventListener('drop', (e)=>{
+      e.preventDefault(); block.classList.remove('cal-dropover');
+      const id = e.dataTransfer.getData('text/plain');
+      const item = items.find(i=>i.id===id); if (!item) return;
+      item.planningDate = block.dataset.dropWeek; // placé sur le lundi de la semaine cible
+      persist(); renderAll();
+    });
   });
 }
 
@@ -1890,6 +1911,33 @@ document.getElementById('btn-week-prev').addEventListener('click', ()=>{
 document.getElementById('btn-week-next').addEventListener('click', ()=>{
   const vp = document.getElementById('planning-weeks-viewport');
   vp.scrollBy({left: vp.clientWidth, behavior:'smooth'});
+});
+
+// bascule automatique vers la semaine précédente/suivante quand on maintient un dossier
+// glissé près du bord gauche/droit du calendrier équipes
+let planningEdgeScrollTimer = null;
+document.getElementById('planning-weeks-viewport').addEventListener('dragover', (e)=>{
+  const vp = document.getElementById('planning-weeks-viewport');
+  const rect = vp.getBoundingClientRect();
+  const threshold = 70; // px depuis le bord pour déclencher le changement de semaine
+  const nearLeft = e.clientX - rect.left < threshold;
+  const nearRight = rect.right - e.clientX < threshold;
+  if ((nearLeft || nearRight) && !planningEdgeScrollTimer){
+    const dir = nearLeft ? -1 : 1;
+    planningEdgeScrollTimer = setTimeout(()=>{
+      vp.scrollBy({left: dir * vp.clientWidth, behavior:'smooth'});
+      planningEdgeScrollTimer = null;
+    }, 550);
+  } else if (!nearLeft && !nearRight && planningEdgeScrollTimer){
+    clearTimeout(planningEdgeScrollTimer);
+    planningEdgeScrollTimer = null;
+  }
+});
+document.getElementById('planning-weeks-viewport').addEventListener('dragleave', ()=>{
+  clearTimeout(planningEdgeScrollTimer); planningEdgeScrollTimer = null;
+});
+document.getElementById('planning-weeks-viewport').addEventListener('drop', ()=>{
+  clearTimeout(planningEdgeScrollTimer); planningEdgeScrollTimer = null;
 });
 
 let sortDirState = 1; // 1 = croissant (plus ancien → plus récent), -1 = décroissant
