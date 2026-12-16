@@ -459,6 +459,25 @@
     .hero{padding:20px 18px;} main{padding:18px 16px 40px;} h1{font-size:24px;}
     .brand-logo{height:56px;}
   }
+
+  /* ===== Garde-fous (16/12/2026) ===== */
+  .gf-incident{position:fixed;top:0;left:0;right:0;z-index:9000;background:#FBE7E7;border-bottom:3px solid #B23A3A;color:#4A1414;padding:10px 18px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+  .gf-incident button,.gf-btn{background:#16233F;color:#fff;border:0;border-radius:5px;padding:5px 11px;margin:6px 6px 0 0;cursor:pointer;font-size:12.5px;text-decoration:none;display:inline-block}
+  .gf-pcbar{position:sticky;top:0;z-index:50;background:#FCEFC2;border-bottom:2px solid #C98A1A;color:#4A2E00;padding:8px 18px;font-size:13px}
+  .gf-pcbar button{background:#16233F;color:#fff;border:0;border-radius:5px;padding:5px 12px;margin-left:8px;cursor:pointer}
+  .gf-idlewarn{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:9500;background:#16233F;color:#fff;padding:12px 20px;border-radius:8px;font-size:14px;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+  .gf-overlay{position:fixed;inset:0;z-index:9999;background:rgba(22,35,63,.97);align-items:center;justify-content:center;padding:24px}
+  .gf-overlay-box{background:#fff;color:#16233F;border-radius:10px;padding:28px 34px;max-width:520px;text-align:center;font-family:Inter,sans-serif}
+  .gf-overlay-box h2{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;margin:0 0 12px}
+  .gf-good{color:#2F7D5C;font-weight:600}.gf-bad{color:#B23A3A;font-weight:600}
+  .gf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-bottom:14px}
+  .gf-card{background:#fff;border:1px solid var(--line,#D8DFE8);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+  .gf-card h3{font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;margin:0 0 8px;font-size:16px;color:var(--navy)}
+  .gf-list{margin:0;padding-left:18px;font-size:13px;line-height:1.7}
+  .gf-table{border-collapse:collapse;width:100%;font-size:12.5px}.gf-table th{background:#16233F;color:#fff;text-align:left;padding:5px 8px}
+  .gf-table td{border-bottom:1px solid #E3E8EF;padding:5px 8px;vertical-align:top}
+  tr.gf-error td{background:#FBE7E7}tr.gf-warn td{background:#FCEFC2}
+  .gf-file{display:inline-block;cursor:pointer}
 </style>
 </head>
 <body>
@@ -491,6 +510,18 @@
 
 <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Ouvrir le menu">☰ Menu</button>
 <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div id="login-overlay" class="gf-overlay" style="display:none;"><form class="gf-overlay-box" id="login-form" autocomplete="on">
+  <h2>🔐 Suivi dossiers I-Tec</h2>
+  <p>Accès réservé. Connectez-vous avec votre compte.</p>
+  <p><input type="email" id="login-email" name="username" autocomplete="username" placeholder="Adresse e-mail" style="width:100%;padding:9px"></p>
+  <p><input type="password" id="login-pw" name="password" autocomplete="current-password" placeholder="Mot de passe" style="width:100%;padding:9px"></p>
+  <p id="login-msg" class="gf-bad"></p>
+  <button type="submit" class="btn-primary" id="login-btn">Se connecter</button>
+</form></div>
+<div id="incident-banner" class="gf-incident" style="display:none;"></div>
+<div id="pc-bar" class="gf-pcbar" style="display:none;"></div>
+<div id="idle-warn" class="gf-idlewarn" style="display:none;">⏳ Inactivité détectée : la session va se fermer dans 1 minute pour protéger vos données. Bougez la souris pour continuer.</div>
+<div id="idle-overlay" class="gf-overlay" style="display:none;"><div class="gf-overlay-box" id="idle-overlay-box"></div></div>
 
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
@@ -509,6 +540,7 @@
       <button class="sb-link" data-page="planning-section">📅 Planning</button>
       <button class="sb-link" data-page="map-section">🗺️ Carte</button>
       <button class="sb-link" data-page="stats-section">📊 Statistiques</button>
+      <button class="sb-link" data-page="securite-section">🛡️ Sécurité &amp; journal</button>
 
       <div class="sb-group">
         <button type="button" class="sb-parent" data-toggle-group="parametres">⚙️ Paramètres<span class="sb-caret">▾</span></button>
@@ -521,6 +553,7 @@
     <div class="sidebar-foot">
       <button class="backup-btn" id="backup-btn-side" type="button">💾 Sauvegarder une copie</button>
       <button class="backup-btn" id="restore-btn-side" type="button">📂 Restaurer une copie</button>
+      <button class="backup-btn" id="logout-btn-side" type="button">🔒 Se déconnecter</button>
     </div>
   </aside>
 
@@ -754,6 +787,11 @@
       </div>
       <div id="entreprises-list"></div>
     </div>
+  </section>
+
+  <section id="securite-section" class="app-page">
+    <div class="section-head"><h2>🛡️ Sécurité, sauvegardes &amp; journal</h2></div>
+    <div id="securite-body"></div>
   </section>
 
 </main>
@@ -1204,74 +1242,640 @@ function migrateItem(o){
     urgent: !!o.urgent,
     dateCreation: o.dateCreation || TODAY_ISO,
     archived: !!o.archived, dateArchivage: o.dateArchivage || '',
+    reintegreLe: o.reintegreLe || '',
   };
 }
 
-// Ce tableau de bord est PARTAGÉ : toute personne qui ouvre ce fichier voit et peut
-// modifier les mêmes dossiers que toi (comme un document partagé). Les modifications
-// de ton collègue apparaissent ici automatiquement, sans avoir à recharger la page.
+// ======================================================================
+// GARDE-FOUS — ajoutés le 16/12/2026 après la perte de dossiers du 14/12
+//  1. UN DOSSIER = UNE LIGNE dans la base (clé « dossier:<id> ») : une erreur sur
+//     un dossier ne peut plus effacer les autres. L'ancienne ligne unique
+//     « dossiers_v2 » n'est plus JAMAIS écrite (lecture seule, pour la migration).
+//  2. Jamais de suppression physique : un dossier supprimé reste en base (« pierre tombale »).
+//  3. Blocage des suppressions de masse, jamais de dossiers de démonstration enregistrés.
+//  4. Inactivité 20 min : enregistrement puis fermeture de la session.
+//  5. Journal de toutes les actions + incidents détaillés (technique + langage clair),
+//     rapport d'incident, alerte par mail (via /api/alerte).
+//  6. Sauvegarde quotidienne dans un dossier du PC + copie du jour dans la base.
+//  7. Archivage hors plateforme des dossiers terminés depuis 15 jours (fichier sur le PC).
+// ======================================================================
+const APP_VERSION = 'garde-fous-1 · 2026-12-16';
+const ROW_PREFIX = 'dossier:';
+const SNAP_PREFIX = 'snap:';
+const ARCH_PREFIX = 'archive:';
+const JOURNAL_PREFIX = 'journal:';
+const INCIDENT_PREFIX = 'incident:';
+const LEGACY_KEY = STORAGE_KEY;            // « dossiers_v2 » : ancienne ligne unique, LECTURE SEULE
+const IDLE_MS = 20*60*1000;
+const ARCHIVE_AFTER_DAYS = 15;
+const MAX_REMOVED_AT_ONCE = 3;
+const SESSION_ID = Math.random().toString(36).slice(2,8);
+const KV = ()=>_sb.from('dossiers_kv');
+
+const lsGet = k=>{ try{ return localStorage.getItem(k); }catch(_){ return null; } };
+const lsSet = (k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(_){ return false; } };
+const sleep = ms => new Promise(r=>setTimeout(r, ms));
+const nowIso = ()=>new Date().toISOString();
+const todayNow = ()=>toISODateLocal(new Date());
+const gfEsc = s => String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const frDT = iso => { try{ return new Date(iso).toLocaleString('fr-FR'); }catch(_){ return iso; } };
+function daysDiff(aIso, bIso){ return Math.round((Date.parse(bIso) - Date.parse(aIso)) / 86400000); }
+function isoDaysAgo(n){ const d=new Date(); d.setDate(d.getDate()-n); return toISODateLocal(d); }
+function safeName(s){ return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^A-Za-z0-9._-]+/g,'_').replace(/^_+|_+$/g,'').slice(0,60) || 'sans_nom'; }
+function stable(v){ return JSON.stringify(v, (k,val)=> (val && typeof val==='object' && !Array.isArray(val)) ? Object.keys(val).sort().reduce((o,kk)=>(o[kk]=val[kk],o),{}) : val); }
+function compactStamp(){ return nowIso().replace(/[-:T]/g,'').slice(0,14); }
+async function runLimited(jobs, n){
+  const out = new Array(jobs.length); let i = 0;
+  async function worker(){ while(i < jobs.length){ const k = i++; try{ out[k] = {status:'fulfilled', value: await jobs[k]()}; }catch(e){ out[k] = {status:'rejected', reason:e}; } } }
+  await Promise.all(Array.from({length:Math.min(n, jobs.length)||1}, worker));
+  return out;
+}
+
+// ---------------------------------------------------------------- état
+let savedMap = new Map();      // id -> contenu (stable) tel qu'enregistré dans la base
+let writeLocked = true;        // tant que le chargement n'a pas réussi : AUCUNE écriture
+let locked = false;            // session fermée pour inactivité
 let saveTimer = null;
-let lastKnownSerialized = '';
 let hasUnsavedChanges = false;
+let saving = false, saveAgain = false, failStreak = 0;
+let lastSyncStamp = '';
+let lastSaveOkAt = '';
+let currentPage = 'page-dashboard';
+
+// ---------------------------------------------------------------- explication des erreurs
+function explainError(err){
+  const msg = String((err && err.message) || err || '');
+  const code = err && (err.code || err.status || '');
+  const technique = [err && err.name, msg, code ? 'code '+code : '', err && err.details, err && err.hint].filter(Boolean).join(' | ') || 'erreur sans détail';
+  let naturel = "Erreur technique non répertoriée : le détail technique ci-contre permet de la diagnostiquer.";
+  if (/Failed to fetch|NetworkError|Load failed|network|timeout|timed out/i.test(msg) || navigator.onLine === false)
+    naturel = "Le site n'arrive pas à joindre la base de données (internet coupé, Wi-Fi instable, ou service Supabase momentanément indisponible). Aucune donnée n'est perdue : le site réessaie tout seul.";
+  else if (String(code)==='42501' || /row-level security|permission denied/i.test(msg))
+    naturel = "La base a REFUSÉ l'écriture : un droit d'accès a changé côté Supabase (règles de sécurité / RLS).";
+  else if (/JWT|Invalid API key|apikey/i.test(msg) || String(code)==='401' || String(code)==='PGRST301')
+    naturel = "La clé d'accès à la base n'est plus acceptée (clé changée, expirée ou révoquée).";
+  else if (String(code)==='23505' || /duplicate key/i.test(msg))
+    naturel = "Un enregistrement existe déjà avec le même identifiant (doublon).";
+  else if (/^22|^23/.test(String(code)) || /invalid input|violates/i.test(msg))
+    naturel = "Une donnée envoyée à la base n'a pas le bon format ou est incomplète.";
+  else if (String(code)==='429' || /rate limit|too many/i.test(msg))
+    naturel = "Trop de demandes envoyées en peu de temps : la base demande de ralentir.";
+  else if (/^5\d\d$/.test(String(code)) || /bad gateway|service unavailable|internal server/i.test(msg))
+    naturel = "Le service Supabase rencontre un problème de son côté (erreur serveur).";
+  else if (/quota|no space|disk full|storage is full/i.test(msg))
+    naturel = "L'espace de stockage (base ou ordinateur) est plein ou limité.";
+  else if (err && err.name === 'SyntaxError')
+    naturel = "Une donnée enregistrée est illisible (JSON mal formé).";
+  else if (err && (err.name === 'NotAllowedError' || /permission/i.test(msg)))
+    naturel = "Le navigateur a refusé l'accès au dossier de l'ordinateur (autorisation à redonner d'un clic).";
+  else if (err && err.name === 'SecurityError')
+    naturel = "Le navigateur bloque cette fonction pour des raisons de sécurité (mode privé, page ouverte depuis un fichier, ou réglage du navigateur).";
+  else if (err && /TypeError|ReferenceError|RangeError/.test(err.name || ''))
+    naturel = "Bug du site : une instruction a reçu une valeur vide ou inattendue (erreur de programmation, pas un problème de connexion).";
+  return {technique, naturel};
+}
+
+// ---------------------------------------------------------------- journal
+const JOURNAL = [];
+let journalDirty = false, journalTimer = null, journalTextWritten = 0;
+function jlog(niveau, action, detail, extra){
+  const e = Object.assign({t: nowIso(), s: SESSION_ID, niveau, action, detail: String(detail==null?'':detail)}, extra||{});
+  JOURNAL.push(e);
+  if (JOURNAL.length > 1500) JOURNAL.splice(0, JOURNAL.length-1500);
+  try{ const k='itec_journal_local'; const a=JSON.parse(lsGet(k)||'[]'); a.push(e); lsSet(k, JSON.stringify(a.slice(-400))); }catch(_){}
+  journalDirty = true;
+  scheduleJournalFlush(niveau==='error' ? 800 : 6000);
+  try{ renderJournalLive(); }catch(_){}
+  return e;
+}
+function scheduleJournalFlush(ms){ clearTimeout(journalTimer); journalTimer = setTimeout(flushJournal, ms); }
+async function flushJournal(){
+  if (!journalDirty) return;
+  journalDirty = false;
+  try{
+    const {error} = await KV().upsert({key: `${JOURNAL_PREFIX}${todayNow()}:${SESSION_ID}`, value: JSON.stringify(JOURNAL), updated_at: nowIso()});
+    if (error) throw error;
+  }catch(e){ journalDirty = true; console.warn('Journal non envoyé à la base (copie locale conservée)', e); scheduleJournalFlush(30000); }
+}
+function journalLine(e){
+  return `${frDT(e.t)}  [${String(e.niveau).toUpperCase()}]  ${e.action}  —  ${e.detail}` + (e.technique ? `\n      technique : ${e.technique}` : '') + (e.naturel ? `\n      en clair  : ${e.naturel}` : '');
+}
+function journalAsText(list){ return (list||JOURNAL).map(journalLine).join('\n') + '\n'; }
+
+// ---------------------------------------------------------------- incidents, rapports, alertes
+const INCIDENTS = (()=>{ try{ return JSON.parse(lsGet('itec_incidents_local')||'[]'); }catch(_){ return []; } })();
+const recentIncident = new Map();
+let incSeq = 0; const mailLog = [];
+function saveIncidentsLocal(){ lsSet('itec_incidents_local', JSON.stringify(INCIDENTS.slice(0,30))); }
+function countUnsaved(){
+  let n = 0; const ids = new Set();
+  for (const it of items){ ids.add(it.id); if (savedMap.get(it.id) !== stable(it)) n++; }
+  for (const id of savedMap.keys()) if (!ids.has(id)) n++;
+  return n;
+}
+function buildIncidentHtml(inc){
+  const rows = (inc.journal||[]).map(e=>`<tr><td>${gfEsc(frDT(e.t))}</td><td>${gfEsc(e.niveau)}</td><td>${gfEsc(e.action)}</td><td>${gfEsc(e.detail)}${e.technique?'<br><small>'+gfEsc(e.technique)+'</small>':''}</td></tr>`).join('');
+  return `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport d'incident ${gfEsc(inc.id)}</title>
+<style>body{font-family:Inter,Arial,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#16233F;line-height:1.5}h1{font-family:'Barlow Condensed',Arial Narrow,sans-serif;text-transform:uppercase;border-bottom:3px solid #E31E13}
+td,th{border:1px solid #cfd6e2;padding:5px 8px;font-size:13px;vertical-align:top}table{border-collapse:collapse;width:100%}th{background:#16233F;color:#fff}.box{background:#f6f8fb;border-left:5px solid #E31E13;padding:8px 12px;margin:10px 0}code{background:#eef1f6;padding:1px 4px}</style></head><body>
+<h1>Rapport d'incident ${gfEsc(inc.id)}</h1>
+<p><b>${gfEsc(inc.titre)}</b><br>Gravité : ${gfEsc(inc.niveau==='error'?'INCIDENT':'avertissement')} · ${gfEsc(frDT(inc.t))}</p>
+<div class="box"><b>En clair</b><br>${gfEsc(inc.naturel)}</div>
+<div class="box"><b>Détail technique</b><br><code>${gfEsc(inc.technique)}</code></div>
+<table><tr><th>Où</th><td>Page « ${gfEsc(inc.page)} » · action ${gfEsc(inc.action||'—')} ${inc.dossier?'· dossier '+gfEsc(inc.dossier):''}</td></tr>
+<tr><th>État du site</th><td>${inc.nbDossiers} dossiers affichés · ${inc.nonEnregistres} modification(s) pas encore enregistrée(s) · ${inc.enLigne?'en ligne':'HORS LIGNE'} · version ${gfEsc(inc.version)}</td></tr>
+<tr><th>Navigateur</th><td>${gfEsc(inc.navigateur)}</td></tr>
+<tr><th>Alerte mail</th><td>${gfEsc(inc.mail)}</td></tr></table>
+<h2>Ce que le site a déjà fait / ce qu'il faut faire</h2>
+<ul><li>Aucune donnée n'est effacée automatiquement : chaque dossier est enregistré séparément et les suppressions restent récupérables.</li>
+<li>Si l'incident est une coupure de connexion : ne fermez pas la page, le site réessaie. Sinon cliquez « Sauvegarder une copie » puis prévenez le support avec ce rapport.</li></ul>
+<h2>30 dernières lignes du journal</h2><table><tr><th>Heure</th><th>Niveau</th><th>Action</th><th>Détail</th></tr>${rows}</table></body></html>`;
+}
+function downloadText(name, text, mime){
+  const blob = new Blob([text], {type: mime||'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+async function sendAlertMail(inc){
+  const now = Date.now();
+  while (mailLog.length && now - mailLog[0] > 3600e3) mailLog.shift();
+  if (mailLog.length >= 5) return 'non envoyé (limite de 5 alertes par heure atteinte)';
+  try{
+    const tok = await accessToken();
+    const r = await fetch('/api/alerte', {method:'POST', headers:{'Content-Type':'application/json', ...(tok ? {Authorization:'Bearer '+tok} : {})}, body: JSON.stringify({
+      id: inc.id, titre: inc.titre, niveau: inc.niveau, quand: frDT(inc.t), page: inc.page, action: inc.action, dossier: inc.dossier,
+      technique: inc.technique, naturel: inc.naturel, version: inc.version, nbDossiers: inc.nbDossiers, nonEnregistres: inc.nonEnregistres,
+      journal: (inc.journal||[]).slice(-15).map(journalLine).join('\n')})});
+    if (!r.ok) throw new Error('HTTP '+r.status);
+    mailLog.push(now); return 'envoyé par mail';
+  }catch(e){ return 'NON envoyé (service mail non configuré ou injoignable : '+(e.message||e)+')'; }
+}
+function mailtoFor(inc){
+  const body = `Incident ${inc.id}\n${frDT(inc.t)}\n\n${inc.titre}\n\nEn clair : ${inc.naturel}\n\nTechnique : ${inc.technique}\n\nPage : ${inc.page} · version ${inc.version}\n${inc.nbDossiers} dossiers · ${inc.nonEnregistres} modif. non enregistrée(s)`;
+  return 'mailto:?subject=' + encodeURIComponent('[I-TEC Suivi] Incident '+inc.id+' — '+inc.titre) + '&body=' + encodeURIComponent(body.slice(0,1500));
+}
+function showIncidentBanner(inc){
+  const el = document.getElementById('incident-banner'); if (!el) return;
+  el.style.display = 'block';
+  el.innerHTML = `<b>${inc.niveau==='error'?'⚠ Incident':'ℹ Avertissement'} ${gfEsc(inc.id)}</b> — ${gfEsc(inc.titre)}<br><span>${gfEsc(inc.naturel)}</span><br>
+    <small>Alerte mail : ${gfEsc(inc.mail)}</small><br>
+    <button type="button" data-gf-inc="open" data-id="${gfEsc(inc.id)}">📄 Voir le rapport</button>
+    <a class="gf-btn" href="${gfEsc(mailtoFor(inc))}">✉️ Envoyer par mail</a>
+    <button type="button" data-gf-inc="close">Fermer</button>`;
+}
+function openIncidentReport(id){
+  const inc = INCIDENTS.find(x=>x.id===id); if (!inc) return;
+  const w = window.open('', '_blank'); if (w){ w.document.write(buildIncidentHtml(inc)); w.document.close(); }
+  else downloadText(`rapport_${inc.id}.html`, buildIncidentHtml(inc), 'text/html;charset=utf-8');
+}
+function raiseIncident(niveau, titre, err, ctx){
+  ctx = ctx || {};
+  let ex; try{ ex = explainError(err); }catch(_){ ex = {technique:String(err), naturel:'Erreur technique.'}; }
+  jlog(niveau==='warn'?'warn':'error', ctx.action||'ERREUR', titre+' — '+ex.naturel, {technique: ex.technique, naturel: ex.naturel, dossier: ctx.dossier||''});
+  const sig = titre+'|'+ex.technique.slice(0,80); const now = Date.now(); const prev = recentIncident.get(sig);
+  if (prev && now - prev.t < 10*60*1000){ prev.n++; return prev.inc; }
+  const inc = {id:'INC-'+compactStamp()+'-'+SESSION_ID+'-'+(++incSeq), t: nowIso(), niveau, titre, action: ctx.action||'', dossier: ctx.dossier||'',
+    technique: ex.technique, naturel: ex.naturel, page: currentPage, version: APP_VERSION, nbDossiers: items.length,
+    nonEnregistres: (()=>{ try{ return countUnsaved(); }catch(_){ return -1; } })(), enLigne: navigator.onLine, navigateur: navigator.userAgent.slice(0,160),
+    journal: JOURNAL.slice(-30), mail: 'envoi en cours…'};
+  recentIncident.set(sig, {t: now, n: 1, inc});
+  INCIDENTS.unshift(inc); saveIncidentsLocal(); showIncidentBanner(inc);
+  try{ renderSecurityPage(); }catch(_){}
+  (async()=>{
+    inc.mail = niveau==='error' ? await sendAlertMail(inc) : 'non requis (avertissement)';
+    saveIncidentsLocal(); showIncidentBanner(inc);
+    try{ await KV().upsert({key: INCIDENT_PREFIX+inc.id, value: JSON.stringify(inc), updated_at: nowIso()}); }catch(_){}
+    try{ if (PC.state==='ok') await pcWriteFile(['Incidents', inc.t.slice(0,7)], `rapport_${inc.id}.html`, buildIncidentHtml(inc)); }catch(_){}
+    try{ renderSecurityPage(); }catch(_){}
+  })();
+  return inc;
+}
+window.addEventListener('error', ev=>{
+  if (!ev || /ResizeObserver/i.test(ev.message||'')) return;
+  if (!ev.error && /^Script error/i.test(ev.message||'')){ jlog('warn','SCRIPT_EXTERNE', 'Erreur dans un script externe (bibliothèque en ligne) : '+(ev.message||'')); return; }
+  raiseIncident('error', 'Bug du site (erreur JavaScript)', ev.error || new Error(ev.message), {action:'JAVASCRIPT '+(ev.filename?'':'')+(ev.lineno?('ligne '+ev.lineno):'')});
+});
+window.addEventListener('unhandledrejection', ev=>{
+  raiseIncident('error', 'Opération interrompue (promesse rejetée)', ev.reason instanceof Error ? ev.reason : new Error(String(ev.reason && ev.reason.message || ev.reason)), {action:'PROMESSE'});
+});
+
+// ---------------------------------------------------------------- lecture / écriture : un dossier = une ligne
+function parseRow(row){
+  try{
+    const o = JSON.parse(row.value);
+    const item = (o && o.item) ? o.item : o;       // tolère une ligne « brute »
+    if (!item || typeof item !== 'object' || !item.id) throw new Error('ligne sans identifiant de dossier');
+    return {id: String(item.id), deleted: !!(o && o.deleted), reason: (o && o.reason)||'', by: (o && o.by)||'', item, updatedAt: row.updated_at||''};
+  }catch(e){ jlog('warn','LECTURE','Ligne illisible ignorée (non modifiée) : '+row.key, {technique: String(e.message||e)}); return null; }
+}
+async function writeRow(id, item, opts){
+  opts = opts || {};
+  const value = JSON.stringify({v:1, deleted: !!opts.deleted, reason: opts.reason||'', savedAt: nowIso(), by: SESSION_ID, item});
+  const {error} = await KV().upsert({key: ROW_PREFIX+id, value, updated_at: nowIso()});
+  if (error) throw error;
+}
+async function fetchAllRows(){
+  const rows = []; const page = 500;
+  for (let from = 0; ; from += page){
+    let r = null;
+    for (let attempt = 0; attempt <= 4; attempt++){
+      try{
+        r = await KV().select('key,value,updated_at').like('key', ROW_PREFIX+'%').order('key').range(from, from+page-1);
+        if (r.error) throw r.error; break;
+      }catch(e){ if (attempt === 4) return {ok:false, error:e}; await sleep(1000*(attempt+1)); r = null; }
+    }
+    rows.push(...r.data); if (r.data.length < page) break;
+  }
+  return {ok:true, rows};
+}
+function diffFields(oldS, newS){
+  const a = JSON.parse(oldS), b = JSON.parse(newS), out = [];
+  const short = v => { const s = v===undefined ? '∅' : JSON.stringify(v); return s.length>60 ? s.slice(0,57)+'…' : s; };
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) if (stable(a[k]) !== stable(b[k])) out.push(`${k}: ${short(a[k])} → ${short(b[k])}`);
+  return out;
+}
+function logChange(w){
+  const label = (w.it.nd||w.id)+(w.it.ville?' ('+w.it.ville+')':'');
+  if (!w.old){ jlog('info','CREATION','Dossier '+label, {dossier: w.it.nd||w.id}); return; }
+  const o = JSON.parse(w.old);
+  let action = 'MODIFICATION';
+  if (!o.archived && w.it.archived) action = 'ARCHIVAGE'; else if (o.archived && !w.it.archived) action = 'REOUVERTURE';
+  jlog('info', action, 'Dossier '+label+' — '+diffFields(w.old, w.s).join(' ; ').slice(0,700), {dossier: w.it.nd||w.id});
+}
+function setIndicator(text, isError, ms){
+  const ind = document.getElementById('save-indicator'); if (!ind) return;
+  ind.textContent = text; ind.classList.toggle('save-error', !!isError); ind.classList.add('show');
+  if (ms) setTimeout(()=>ind.classList.remove('show'), ms);
+}
 function persist(){
+  if (writeLocked){ jlog('warn','SAUVEGARDE','Modification ignorée : le site est verrouillé (chargement non terminé ou session fermée).'); return; }
   hasUnsavedChanges = true;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(()=>{ attemptSave(JSON.stringify(items), 0); }, 300);
+  saveTimer = setTimeout(flushSave, 300);
 }
-async function attemptSave(payload, retryCount){
-  // On sauvegarde en double : le stockage partagé (avec ton collègue) ET une copie
-  // personnelle. Si l'un des deux échoue, l'autre a des chances de passer quand même.
-  let sharedOk = false, personalOk = false, results = [];
+async function flushSave(){
+  if (writeLocked) return;
+  if (saving){ saveAgain = true; return; }
+  saving = true; saveAgain = false;
   try{
-    results = await Promise.allSettled([
-      Promise.resolve().then(()=>window.storage.set(STORAGE_KEY, payload, true)),
-      Promise.resolve().then(()=>window.storage.set(STORAGE_KEY, payload, false)),
-    ]);
-    sharedOk = results[0].status === 'fulfilled';
-    personalOk = results[1].status === 'fulfilled';
+    const byId = new Map(items.filter(i=>i && i.id).map(i=>[i.id, i]));
+    const writes = [], removed = [];
+    for (const it of byId.values()){ const s = stable(it); const old = savedMap.get(it.id); if (old !== s) writes.push({id: it.id, s, it, old}); }
+    for (const id of savedMap.keys()) if (!byId.has(id)) removed.push(id);
+    // GARDE-FOU : suppression de masse -> bloquée, les dossiers sont remis à l'écran
+    if (removed.length > MAX_REMOVED_AT_ONCE){
+      const noms = removed.map(id=>{ try{ return JSON.parse(savedMap.get(id)).nd || id; }catch(_){ return id; } }).join(', ');
+      for (const id of removed){ try{ items.push(migrateItem(JSON.parse(savedMap.get(id)))); }catch(_){} }
+      removed.length = 0;
+      raiseIncident('error', 'Suppression de masse BLOQUÉE', new Error('Retrait simultané de plus de '+MAX_REMOVED_AT_ONCE+' dossiers : '+noms.slice(0,300)), {action:'SUPPRESSION_BLOQUEE'});
+      try{ alert("Protection : la suppression de plusieurs dossiers à la fois a été bloquée et les dossiers ont été remis. Supprimez-les un par un si c'est voulu."); }catch(_){}
+      try{ renderAll(); }catch(_){}
+    }
+    if (!writes.length && !removed.length){ hasUnsavedChanges = false; return; }
+    const jobs = [];
+    for (const w of writes) jobs.push(async()=>{ await writeRow(w.id, JSON.parse(w.s)); savedMap.set(w.id, w.s); logChange(w); });
+    for (const id of removed) jobs.push(async()=>{
+      const old = JSON.parse(savedMap.get(id));
+      await writeRow(id, old, {deleted:true, reason:'supprimé par l\'utilisateur'});
+      savedMap.delete(id); jlog('info','SUPPRESSION','Dossier '+(old.nd||id)+' retiré (conservé en base, récupérable)', {dossier: old.nd||id});
+    });
+    const res = await runLimited(jobs, 6);
+    const fails = res.filter(r=>r.status==='rejected');
+    if (!fails.length){
+      hasUnsavedChanges = false; lastSaveOkAt = nowIso();
+      if (failStreak >= 1) jlog('info','SAUVEGARDE','Enregistrement rétabli après '+failStreak+' échec(s).');
+      failStreak = 0; setIndicator('✓ Enregistré', false, 1200);
+    } else {
+      failStreak++; hasUnsavedChanges = true;
+      const err = fails[0].reason;
+      jlog('warn','SAUVEGARDE', `${fails.length} dossier(s) sur ${jobs.length} non enregistré(s) (les autres le sont). Nouvelle tentative…`, {technique: explainError(err).technique});
+      setIndicator(`⚠ ${fails.length} dossier(s) non enregistré(s) — nouvelle tentative…`, true);
+      if (failStreak === 3) raiseIncident('error', 'Enregistrement impossible depuis plusieurs tentatives', err, {action:'SAUVEGARDE'});
+      if (failStreak === 8) setIndicator('⚠ Enregistrement impossible — cliquez sur « Sauvegarder une copie » avant de fermer', true);
+      setTimeout(flushSave, Math.min(30000, 1500*failStreak));
+    }
   }catch(e){
-    console.error('Erreur inattendue pendant la sauvegarde', e);
-  }
-
-  if (sharedOk || personalOk){
-    lastKnownSerialized = payload;
-    hasUnsavedChanges = false;
-    const ind = document.getElementById('save-indicator');
-    if (sharedOk){ ind.textContent = '✓ Enregistré'; ind.classList.remove('save-error'); }
-    else { ind.textContent = '✓ Enregistré (localement — sera synchronisé avec le partagé dès que possible)'; ind.classList.add('save-error'); }
-    ind.classList.add('show');
-    setTimeout(()=>ind.classList.remove('show'), sharedOk ? 1200 : 4000);
-    if (!sharedOk) setTimeout(()=>attemptSave(payload, 0), 5000); // retente le partage en tâche de fond
-    return;
-  }
-
-  console.error('Erreur de sauvegarde (partagé et personnel ont échoué)', results);
-  if (retryCount < 6){
-    const delay = 1500 * (retryCount + 1);
-    const ind = document.getElementById('save-indicator');
-    ind.textContent = `⚠ Nouvelle tentative dans ${Math.round(delay/1000)}s...`; ind.classList.add('show','save-error');
-    setTimeout(()=>attemptSave(payload, retryCount+1), delay);
-  } else {
-    const ind = document.getElementById('save-indicator');
-    ind.textContent = '⚠ Sauvegarde en ligne indisponible — pense à cliquer sur "Sauvegarder une copie" avant de fermer'; ind.classList.add('show','save-error');
-    // le service a l'air en panne : on retente tranquillement en tâche de fond, sans bloquer le travail
-    setTimeout(()=>attemptSave(payload, 0), 30000);
+    failStreak++; hasUnsavedChanges = true;
+    raiseIncident('error', 'Erreur inattendue pendant l\'enregistrement', e, {action:'SAUVEGARDE'});
+    setTimeout(flushSave, Math.min(30000, 1500*failStreak));
+  }finally{
+    saving = false;
+    if (saveAgain) setTimeout(flushSave, 50);
   }
 }
+async function waitSaveDone(maxMs){
+  const t0 = Date.now();
+  while ((saving || saveAgain || saveTimer) && Date.now()-t0 < (maxMs||10000)){ await sleep(100); if (!saving && !saveAgain) break; }
+}
 
-function autoDownloadBackup(){
-  const now = Date.now();
-  if (autoDownloadBackup.lastRun && now - autoDownloadBackup.lastRun < 120000) return; // pas plus d'une fois toutes les 2 min
-  autoDownloadBackup.lastRun = now;
+// ---------------------------------------------------------------- sauvegardes (contenu) + copie du jour dans la base
+function buildFullBackup(){
+  return {_format:'itec-backup-v3', _creeLe: nowIso(), _version: APP_VERSION, items, teams, technicians, teamWeekAssignments, clients: CLIENTS, clientInfo: CLIENT_INFO, courrierTemplates, cityCoords: CITY_COORDS};
+}
+async function dbSnapshot(suffix, force){
+  const key = SNAP_PREFIX + todayNow() + (suffix ? ':'+suffix : '');
   try{
-    const blob = new Blob([JSON.stringify(items, null, 2)], {type:'application/json'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `secours_auto_dossiers_${TODAY_ISO}_${new Date().toTimeString().slice(0,5).replace(':','h')}.json`;
-    document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }catch(e){ console.error('Échec du téléchargement de secours automatique', e); }
+    if (!force){
+      const {data, error} = await KV().select('key').eq('key', key).maybeSingle(); if (error) throw error; if (data) return false;
+    }
+    if (!items.length) return false;
+    const {error} = await KV().upsert({key, value: JSON.stringify(buildFullBackup()), updated_at: nowIso()}, force ? undefined : {ignoreDuplicates:true});
+    if (error) throw error;
+    jlog('info','COPIE_BASE','Copie '+(suffix||'du jour')+' enregistrée dans la base ('+items.length+' dossiers)');
+    try{ await KV().delete().like('key', SNAP_PREFIX+'%').lt('key', SNAP_PREFIX+isoDaysAgo(30)); }catch(_){}
+    return true;
+  }catch(e){ jlog('warn','COPIE_BASE','Copie du jour non enregistrée dans la base', {technique: explainError(e).technique}); return false; }
 }
+
+// ---------------------------------------------------------------- dossier de sauvegarde sur le PC (File System Access)
+const PC = {supported: typeof window.showDirectoryPicker === 'function', handle: null, state: 'none'};   // none | need-permission | ok | unsupported
+function idbOpen(){ return new Promise((res,rej)=>{ const r = indexedDB.open('itec-garde-fous',1); r.onupgradeneeded = ()=>r.result.createObjectStore('kv'); r.onsuccess = ()=>res(r.result); r.onerror = ()=>rej(r.error); }); }
+async function idbGet(k){ const db = await idbOpen(); return new Promise((res,rej)=>{ const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = ()=>res(q.result); q.onerror = ()=>rej(q.error); }); }
+async function idbSet(k,v){ const db = await idbOpen(); return new Promise((res,rej)=>{ const tx = db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete = ()=>res(); tx.onerror = ()=>rej(tx.error); }); }
+async function pcInit(){
+  if (!PC.supported){ PC.state = 'unsupported'; updatePcUi(); return; }
+  try{
+    const h = await idbGet('dir');
+    if (h){ PC.handle = h; PC.state = (await h.queryPermission({mode:'readwrite'})) === 'granted' ? 'ok' : 'need-permission'; }
+  }catch(e){ jlog('warn','PC_DOSSIER','Dossier mémorisé illisible', {technique: explainError(e).technique}); }
+  updatePcUi();
+}
+async function pcChoose(){
+  try{
+    const h = await window.showDirectoryPicker({id:'itec-sauvegardes', mode:'readwrite', startIn:'desktop'});
+    PC.handle = h; PC.state = 'ok'; await idbSet('dir', h);
+    jlog('info','PC_DOSSIER','Dossier de sauvegarde choisi : '+h.name); updatePcUi(); await runDailyTasks(true);
+  }catch(e){ if (e && e.name !== 'AbortError') raiseIncident('error','Choix du dossier de sauvegarde impossible', e, {action:'PC_DOSSIER'}); }
+}
+async function pcActivate(){
+  try{
+    const p = await PC.handle.requestPermission({mode:'readwrite'});
+    PC.state = p === 'granted' ? 'ok' : 'need-permission'; updatePcUi();
+    if (PC.state === 'ok'){ jlog('info','PC_DOSSIER','Accès au dossier de sauvegarde réactivé'); await runDailyTasks(false); }
+  }catch(e){ raiseIncident('error','Réactivation du dossier de sauvegarde impossible', e, {action:'PC_DOSSIER'}); }
+}
+async function pcDir(parts){ let dir = PC.handle; for (const p of parts) dir = await dir.getDirectoryHandle(p, {create:true}); return dir; }
+async function pcWriteFile(parts, filename, text){
+  if (PC.state !== 'ok') throw new Error('Dossier de sauvegarde PC non disponible');
+  try{
+    const dir = await pcDir(parts); const fh = await dir.getFileHandle(filename, {create:true});
+    const w = await fh.createWritable(); await w.write(text); await w.close();
+    const f = await fh.getFile(); if (f.size < text.length) throw new Error('Fichier incomplet après écriture ('+f.size+' < '+text.length+')');
+    return true;
+  }catch(e){ if (e && e.name === 'NotAllowedError'){ PC.state = 'need-permission'; updatePcUi(); } throw e; }
+}
+async function pcReadFile(parts, filename){
+  const dir = await pcDir(parts); const fh = await dir.getFileHandle(filename); return (await fh.getFile()).text();
+}
+async function pcFileExists(parts, filename){
+  try{ let dir = PC.handle; for (const p of parts) dir = await dir.getDirectoryHandle(p); await dir.getFileHandle(filename); return true; }catch(e){ return false; }
+}
+function updatePcUi(){
+  const bar = document.getElementById('pc-bar'); if (!bar) return;
+  let html = '';
+  if (locked) html = '';
+  else if (PC.state === 'none' && PC.supported) html = `💾 <b>Sauvegarde automatique :</b> choisissez une fois le dossier « sauvegarde itec » créé sur votre bureau. <button type="button" data-gf="pc-choose">Choisir le dossier</button>`;
+  else if (PC.state === 'need-permission') html = `💾 La sauvegarde automatique sur le PC attend votre autorisation (1 clic par ouverture du site). <button type="button" data-gf="pc-activate">Activer</button>`;
+  bar.innerHTML = html; bar.style.display = html ? 'block' : 'none';
+  try{ renderSecurityPage(); }catch(_){}
+}
+let lastPcBackup = '';
+async function dailyBackupPc(force){
+  const day = todayNow(), ym = day.slice(0,7), fname = `sauvegarde_itec_${day}.json`;
+  try{
+    if (PC.state === 'ok'){
+      if (force === true || !(await pcFileExists(['Sauvegardes', ym], fname))){
+        await pcWriteFile(['Sauvegardes', ym], fname, JSON.stringify(buildFullBackup(), null, 2));
+        jlog('info','SAUVEGARDE_PC','Sauvegarde écrite sur le PC : Sauvegardes/'+ym+'/'+fname+' ('+items.length+' dossiers)');
+      }
+      lastPcBackup = nowIso();
+      await writeJournalToPc();
+    } else if (!PC.supported){
+      if (lsGet('itec_last_dl') !== day){
+        downloadText(`ITEC_${fname}`, JSON.stringify(buildFullBackup(), null, 2), 'application/json');
+        lsSet('itec_last_dl', day); jlog('info','SAUVEGARDE_PC','Sauvegarde du jour téléchargée (navigateur sans accès au dossier du PC)');
+      }
+    }
+  }catch(e){ raiseIncident('error','Sauvegarde du jour sur le PC impossible', e, {action:'SAUVEGARDE_PC'}); }
+}
+async function runDailyTasks(force){
+  if (locked || writeLocked) return;
+  await dailyBackupPc(force);
+  await dbSnapshot();
+  await archiveOutRun(false);
+  try{ renderSecurityPage(); }catch(_){}
+}
+async function writeJournalToPc(){
+  if (PC.state !== 'ok') return;
+  const day = todayNow(), ym = day.slice(0,7), fname = `journal_${day}.txt`;
+  const fresh = JOURNAL.slice(journalTextWritten); if (!fresh.length) return;
+  let prev = ''; try{ prev = await pcReadFile(['Sauvegardes', ym], fname); }catch(_){}
+  await pcWriteFile(['Sauvegardes', ym], fname, prev + journalAsText(fresh));
+  journalTextWritten = JOURNAL.length;
+}
+
+// ---------------------------------------------------------------- fusion de dossiers (récupération / restauration / réintégration) — n'efface jamais rien
+function planMerge(list){
+  const nouveaux = [], differents = [], identiques = [];
+  for (const raw of list){
+    if (!raw || typeof raw !== 'object' || !raw.id) continue;
+    const mi = migrateItem(raw); const local = items.find(i=>i.id===mi.id);
+    if (!local) nouveaux.push(mi); else if (stable(local) !== stable(mi)) differents.push(mi); else identiques.push(mi);
+  }
+  return {nouveaux, differents, identiques};
+}
+function applyMerge(plan, overwrite, source){
+  for (const mi of plan.nouveaux) items.unshift(mi);
+  if (overwrite) for (const mi of plan.differents){ const k = items.findIndex(i=>i.id===mi.id); if (k>=0) items[k] = mi; }
+  jlog('info','FUSION', `${source} : ${plan.nouveaux.length} ajouté(s), ${overwrite?plan.differents.length:0} remplacé(s), ${plan.identiques.length} identique(s)`);
+  persist(); renderAll();
+}
+async function recoverFromLegacy(){
+  const r = await readWithRetry(true, 3, LEGACY_KEY);
+  if (!r.ok){ alert("Impossible de lire l'ancienne ligne pour l'instant."); return; }
+  if (!r.value){ alert("L'ancienne ligne « dossiers_v2 » est vide."); return; }
+  let list; try{ list = JSON.parse(r.value); if (!Array.isArray(list) && list && Array.isArray(list.items)) list = list.items; }catch(e){ alert("L'ancienne ligne est illisible."); return; }
+  const plan = planMerge(list);
+  if (!plan.nouveaux.length){ alert(`L'ancienne ligne contient ${list.length} dossier(s) : aucun n'est absent de la plateforme.`); return; }
+  if (!confirm(`L'ancienne ligne contient ${list.length} dossier(s).\n${plan.nouveaux.length} dossier(s) absent(s) seront AJOUTÉS.\nRien n'est remplacé ni supprimé. Continuer ?`)) return;
+  await dbSnapshot('avant-recuperation', true);
+  applyMerge(plan, false, 'Récupération depuis l\'ancienne ligne dossiers_v2');
+}
+
+// ---------------------------------------------------------------- archivage hors plateforme (15 jours)
+function archiveCandidates(){
+  const today = todayNow();
+  return items.filter(i=>{
+    if (!i.archived || !i.dateArchivage) return false;
+    const base = (i.reintegreLe && i.reintegreLe > i.dateArchivage) ? i.reintegreLe : i.dateArchivage;
+    return daysDiff(base, today) >= ARCHIVE_AFTER_DAYS;
+  });
+}
+async function archiveOutRun(manual){
+  if (writeLocked || locked) return {n:0};
+  const cands = archiveCandidates(); if (!cands.length) return {n:0};
+  if (PC.state !== 'ok'){
+    jlog('info','ARCHIVAGE', cands.length+' dossier(s) prêt(s) à sortir de la plateforme, mais le dossier de sauvegarde PC n\'est pas activé : rien n\'est retiré.');
+    if (manual) alert("Pour sortir des dossiers de la plateforme, il faut d'abord activer le dossier de sauvegarde sur le PC (barre jaune en haut)."); return {n:0};
+  }
+  if (cands.length > 10 && !confirm(`${cands.length} dossiers terminés depuis plus de ${ARCHIVE_AFTER_DAYS} jours vont être sortis de la plateforme (fichiers enregistrés sur le PC, réintégrables). Continuer ?`)) return {n:0};
+  await dbSnapshot('avant-archivage', true);
+  const ym = todayNow().slice(0,7); let n = 0;
+  for (const it of cands.slice(0,50)){
+    try{
+      const payload = {_format:'itec-archive-v1', archiveLe: nowIso(), item: it};
+      const file = `${safeName(it.nd)}_${safeName(it.ville)}_${safeName(it.id)}.json`;
+      await pcWriteFile(['Archives', ym], file, JSON.stringify(payload, null, 2));
+      const {error} = await KV().upsert({key: ARCH_PREFIX+it.id, value: JSON.stringify(payload), updated_at: nowIso()}); if (error) throw error;
+      await writeRow(it.id, it, {deleted:true, reason:'archivé hors plateforme'});
+      items = items.filter(x=>x.id !== it.id); savedMap.delete(it.id); n++;
+      jlog('info','ARCHIVAGE_HORS_PLATEFORME','Dossier '+(it.nd||it.id)+' sorti de la plateforme → Archives/'+ym+'/'+file, {dossier: it.nd||it.id});
+    }catch(e){ raiseIncident('error','Archivage hors plateforme impossible pour '+(it.nd||it.id), e, {action:'ARCHIVAGE', dossier: it.nd||it.id}); }
+  }
+  if (n){ renderAll(); }
+  return {n};
+}
+async function reintegrate(payloads, source){
+  const list = [];
+  for (const p of payloads){ const it = p && p._format === 'itec-archive-v1' ? p.item : (p && p.id ? p : null); if (it && it.id){ const x = Object.assign({}, it, {reintegreLe: todayNow()}); list.push(x); } }
+  if (!list.length){ alert("Aucun dossier d'archive valide dans ce fichier."); return 0; }
+  const plan = planMerge(list); let n = 0;
+  for (const mi of plan.nouveaux){ items.unshift(mi); n++; }
+  jlog('info','REINTEGRATION', `${source} : ${n} dossier(s) remis dans la plateforme (${list.length-n} déjà présent(s))`);
+  if (n){ persist(); renderAll(); }
+  return n;
+}
+
+// ---------------------------------------------------------------- inactivité (20 min)
+let lastActivity = Date.now();
+['mousemove','mousedown','keydown','scroll','touchstart','click','wheel'].forEach(ev=>window.addEventListener(ev, ()=>{ if (!locked){ lastActivity = Date.now(); const w = document.getElementById('idle-warn'); if (w) w.style.display = 'none'; } }, {passive:true, capture:true}));
+function checkIdle(now){
+  if (locked || writeLocked) return;
+  const idle = (now||Date.now()) - lastActivity;
+  const w = document.getElementById('idle-warn');
+  if (idle >= IDLE_MS) lockForInactivity();
+  else if (idle >= IDLE_MS - 60000){ if (w) w.style.display = 'block'; }
+}
+setInterval(()=>checkIdle(), 15000);
+async function lockForInactivity(){
+  if (locked) return; locked = true;
+  jlog('info','INACTIVITE','Aucune activité depuis 20 minutes : enregistrement puis fermeture de la session');
+  const box = document.getElementById('idle-overlay-box'), ov = document.getElementById('idle-overlay');
+  const w = document.getElementById('idle-warn'); if (w) w.style.display = 'none';
+  if (ov){ ov.style.display = 'flex'; box.innerHTML = '<h2>⏳ Enregistrement en cours…</h2><p>Merci de patienter.</p>'; }
+  clearTimeout(saveTimer); const wl = writeLocked; writeLocked = false;
+  try{ await flushSave(); await waitSaveDone(15000); }catch(_){}
+  writeLocked = wl;
+  const unsaved = (()=>{ try{ return countUnsaved(); }catch(_){ return -1; } })();
+  try{ await dailyBackupPc(false); }catch(_){}
+  await flushJournal();
+  writeLocked = true; updatePcUi();
+  if (unsaved !== 0){
+    try{ downloadText(`SECOURS_inactivite_${compactStamp()}.json`, JSON.stringify(buildFullBackup(), null, 2), 'application/json'); }catch(_){}
+    raiseIncident('error','Fermeture pour inactivité avec des modifications non enregistrées', new Error(unsaved+' modification(s) non enregistrée(s)'), {action:'INACTIVITE'});
+  }
+  if (ov) box.innerHTML = `<h2>🔒 Session fermée pour inactivité</h2>
+    <p>Aucune activité depuis 20 minutes : par sécurité, le site a enregistré votre travail et s'est verrouillé.</p>
+    ${unsaved !== 0 ? '<p class="gf-bad">⚠ Certaines modifications n\'ont pas pu être enregistrées : une copie de secours vient d\'être téléchargée sur votre ordinateur. Ne la supprimez pas.</p>' : '<p class="gf-good">✓ Tout est enregistré.</p>'}
+    <button type="button" class="btn-primary" id="idle-resume">Reprendre le travail</button>`;
+  const rb = document.getElementById('idle-resume'); if (rb) rb.addEventListener('click', ()=>location.reload());
+}
+
+// ---------------------------------------------------------------- synchro entre postes (par dossier : ne peut JAMAIS vider la liste)
+let syncFails = 0, syncBusy = false;
+function applyRemote(p){
+  if (p.by === SESSION_ID) return false;                      // mon propre écho
+  const idx = items.findIndex(i=>i.id===p.id); const local = idx>=0 ? items[idx] : null; const base = savedMap.get(p.id);
+  if (p.deleted){
+    if (!local) return false;
+    if (base !== undefined && stable(local) !== base){ jlog('warn','CONFLIT','Dossier '+(local.nd||p.id)+' supprimé ailleurs mais modifié ici : version locale conservée'); return false; }
+    items.splice(idx,1); savedMap.delete(p.id); jlog('info','SYNCHRO','Dossier '+(local.nd||p.id)+' retiré par un autre poste'); return true;
+  }
+  const mi = migrateItem(p.item); const s = stable(mi);
+  if (!local){ items.unshift(mi); savedMap.set(p.id, s); jlog('info','SYNCHRO','Nouveau dossier reçu : '+(mi.nd||p.id)); return true; }
+  if (base === s) return false;
+  if (stable(local) !== base){ jlog('warn','CONFLIT','Dossier '+(local.nd||p.id)+' modifié ici ET ailleurs : version locale conservée (elle sera enregistrée)'); return false; }
+  items[idx] = mi; savedMap.set(p.id, s); jlog('info','SYNCHRO','Dossier '+(mi.nd||p.id)+' mis à jour par un autre poste'); return true;
+}
+async function syncOnce(){
+  const since = new Date(Date.parse(lastSyncStamp||'1970-01-01T00:00:00Z') - 120000).toISOString();
+  const r = await KV().select('key,value,updated_at').like('key', ROW_PREFIX+'%').gt('updated_at', since).order('updated_at');
+  if (r.error) throw r.error;
+  let changed = false;
+  for (const row of r.data){
+    if (row.updated_at && row.updated_at > lastSyncStamp) lastSyncStamp = row.updated_at;
+    const p = parseRow(row); if (p) changed = applyRemote(p) || changed;
+  }
+  return changed;
+}
+function startSync(){
+  setInterval(async ()=>{
+    if (locked || writeLocked || syncBusy || anyModalOpen()) return;
+    syncBusy = true;
+    try{
+      const changed = await syncOnce();
+      if (syncFails >= 3) jlog('info','SYNCHRO','Connexion rétablie');
+      syncFails = 0;
+      if (changed){
+        renderAll(); const lbl = document.getElementById('sync-label');
+        if (lbl){ lbl.textContent = 'Mis à jour par votre collègue'; setTimeout(()=>{ lbl.textContent = 'Partagé — synchro en direct'; }, 3000); }
+      }
+    }catch(e){
+      syncFails++;
+      if (syncFails === 1) jlog('warn','SYNCHRO','Lecture de la base impossible (nouvelle tentative automatique)', {technique: explainError(e).technique});
+      if (syncFails === 3) raiseIncident('error','Synchronisation interrompue depuis 12 secondes', e, {action:'SYNCHRO'});
+    }finally{ syncBusy = false; }
+  }, 4000);
+}
+
+// ---------------------------------------------------------------- migration depuis l'ancienne ligne unique
+async function migrateLegacy(){
+  const r = await readWithRetry(true, 4, LEGACY_KEY);
+  if (!r.ok) return {ok:false, error:new Error('Lecture de l\'ancienne ligne dossiers_v2 impossible')};
+  if (!r.value){ jlog('info','MIGRATION','Base vide : démarrage sans dossier (aucun dossier de démonstration n\'est enregistré)'); return {ok:true, list:[]}; }
+  let list; try{ list = JSON.parse(r.value); if (!Array.isArray(list) && list && Array.isArray(list.items)) list = list.items; if (!Array.isArray(list)) throw new Error('format inattendu'); }
+  catch(e){ return {ok:false, error:e}; }
+  const mig = list.filter(x=>x && x.id).map(migrateItem);
+  const res = await runLimited(mig.map(it=>async()=>writeRow(it.id, it)), 6);
+  const bad = res.filter(x=>x.status==='rejected');
+  if (bad.length) return {ok:false, error: bad[0].reason};
+  jlog('info','MIGRATION', mig.length+' dossier(s) copié(s) de l\'ancienne ligne unique vers « un dossier = une ligne » (l\'ancienne ligne reste intacte)');
+  return {ok:true, list: mig};
+}
+async function init(){
+  jlog('info','OUVERTURE','Page ouverte · version '+APP_VERSION+' · '+navigator.userAgent.slice(0,90));
+  const res = await fetchAllRows();
+  if (!res.ok){
+    loadFailedPermanently = true;
+    raiseIncident('error','Chargement des dossiers impossible', res.error, {action:'CHARGEMENT'});
+    showLoadErrorBanner(); return;
+  }
+  const parsed = res.rows.map(parseRow).filter(Boolean);
+  let list;
+  if (res.rows.length === 0){
+    const m = await migrateLegacy();
+    if (!m.ok){ loadFailedPermanently = true; raiseIncident('error','Migration vers « un dossier = une ligne » impossible', m.error, {action:'MIGRATION'}); showLoadErrorBanner(); return; }
+    list = m.list;
+  } else list = parsed.filter(p=>!p.deleted).map(p=>p.item);
+  const seen = new Set(); items = [];
+  for (const raw of list){ const mi = migrateItem(raw); if (!seen.has(mi.id)){ seen.add(mi.id); items.push(mi); } }
+  savedMap = new Map(items.map(i=>[i.id, stable(i)]));
+  lastSyncStamp = res.rows.reduce((m,r)=> (r.updated_at && r.updated_at > m) ? r.updated_at : m, '');
+  writeLocked = false; lastActivity = Date.now();
+  jlog('info','CHARGEMENT', items.length+' dossier(s) chargé(s)');
+  await loadTeams(); await loadTechnicians(); await loadTeamWeek(); await loadClients(); await loadClientInfo(); await loadCityCoords(); await loadCourrierTemplates();
+  auxLast[TEAMS_KEY] = JSON.stringify(teams); auxLast[TECHS_KEY] = JSON.stringify(technicians); auxLast[TEAMWEEK_KEY] = JSON.stringify(teamWeekAssignments);
+  auxLast[CLIENTS_KEY] = JSON.stringify(CLIENTS); auxLast[CLIENT_INFO_KEY] = JSON.stringify(CLIENT_INFO); auxLast[COURRIER_TEMPLATES_KEY] = JSON.stringify(courrierTemplates);
+  renderCourrierTemplatesTab(); renderEntreprisesList(); renderAll();
+  startSync();
+  await pcInit();
+  runDailyTasks(false);
+  setInterval(()=>runDailyTasks(false), 60*60*1000);
+  renderSecurityPage();
+  checkProtection();
+}
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden && !writeLocked){ clearTimeout(saveTimer); flushSave(); flushJournal(); } else if (!document.hidden) checkIdle(); });
 
 function anyModalOpen(){
   return document.getElementById('modal-overlay').classList.contains('open')
@@ -1345,89 +1949,30 @@ async function loadTeamWeek(){
   }catch(e){ /* rien de programmé */ }
   teamWeekAssignments = {};
 }
+const auxLast = {};
 function persistAuxKey(key, payload, retryCount){
   retryCount = retryCount || 0;
-  try{
-    Promise.resolve()
-      .then(()=>Promise.allSettled([
-        window.storage.set(key, payload, false),
-        window.storage.set(key, payload, true),
-      ]))
-      .then(results=>{
-        const ok = results.some(r=>r.status==='fulfilled');
-        if (!ok && retryCount < 5){
-          setTimeout(()=>persistAuxKey(key, payload, retryCount+1), 1500*(retryCount+1));
-        }
-      })
-      .catch(()=>{
-        if (retryCount < 5) setTimeout(()=>persistAuxKey(key, payload, retryCount+1), 1500*(retryCount+1));
-      });
-  }catch(e){
-    // le service de stockage était momentanément indisponible : on retente plus tard, sans jamais planter l'appelant
-    if (retryCount < 5) setTimeout(()=>persistAuxKey(key, payload, retryCount+1), 1500*(retryCount+1));
+  if (writeLocked){ jlog('warn','PARAMETRE','Enregistrement ignoré (site verrouillé) : '+key); return; }
+  // GARDE-FOU : on n'écrase jamais un paramètre existant par une valeur vide
+  if (retryCount === 0){
+    const prev = auxLast[key];
+    if (prev && prev.length > 20 && (!payload || payload === '[]' || payload === '{}' || payload === 'null')){
+      raiseIncident('error', 'Écrasement d\'un paramètre par du vide BLOQUÉ : '+key, new Error('valeur précédente '+prev.length+' caractères, nouvelle valeur vide'), {action:'PARAMETRE'});
+      return;
+    }
   }
+  Promise.resolve().then(()=>KV().upsert({key, value: payload, updated_at: nowIso()})).then(({error})=>{
+    if (error) throw error;
+    auxLast[key] = payload; jlog('info','PARAMETRE','Paramètre enregistré : '+key+' ('+String(payload).length+' caractères)');
+  }).catch(e=>{
+    if (retryCount < 5) setTimeout(()=>persistAuxKey(key, payload, retryCount+1), 1500*(retryCount+1));
+    else raiseIncident('error', 'Enregistrement du paramètre impossible : '+key, e, {action:'PARAMETRE'});
+  });
 }
 
 function persistTeams(){ persistAuxKey(TEAMS_KEY, JSON.stringify(teams)); }
 function persistTechnicians(){ persistAuxKey(TECHS_KEY, JSON.stringify(technicians)); }
 function persistTeamWeek(){ persistAuxKey(TEAMWEEK_KEY, JSON.stringify(teamWeekAssignments)); }
-
-async function init(){
-  // Priorité au stockage personnel (plus fiable pour un usage solo), puis partagé en secours.
-  const personal = await readWithRetry(false, 4);
-  let loaded = null, readOk = personal.ok, hadRealError = !personal.ok;
-
-  if (personal.ok && personal.value){
-    loaded = JSON.parse(personal.value);
-  } else {
-    const shared = await readWithRetry(true, 4);
-    hadRealError = hadRealError || !shared.ok;
-    if (shared.ok && shared.value) loaded = JSON.parse(shared.value);
-    readOk = personal.ok || shared.ok;
-  }
-
-  if (!loaded && !readOk){
-    // Les deux lectures ont échoué après plusieurs tentatives : on NE remplace PAS
-    // les données par les exemples de départ (ça écraserait ton vrai travail au
-    // prochain enregistrement). On bloque plutôt avec un message clair.
-    loadFailedPermanently = true;
-    showLoadErrorBanner();
-    return;
-  }
-
-  const source = loaded || seed; // seed uniquement si la lecture a réussi ET qu'il n'y a vraiment rien d'enregistré
-  items = source.map(migrateItem);
-  lastKnownSerialized = JSON.stringify(items);
-  if (!loaded) persist(); // seed initial uniquement
-  await loadTeams();
-  await loadTechnicians();
-  await loadTeamWeek();
-  await loadClients();
-  await loadClientInfo();
-  await loadCityCoords();
-  await loadCourrierTemplates();
-  renderCourrierTemplatesTab();
-  renderEntreprisesList();
-  renderAll();
-  startSync();
-}
-
-function startSync(){
-  setInterval(async ()=>{
-    if(anyModalOpen()) return; // on ne dérange pas une saisie en cours
-    try{
-      const res = await window.storage.get(STORAGE_KEY, true);
-      if(res && res.value && res.value !== lastKnownSerialized){
-        lastKnownSerialized = res.value;
-        items = JSON.parse(res.value).map(migrateItem);
-        renderAll();
-        const lbl = document.getElementById('sync-label');
-        lbl.textContent = 'Mis à jour par votre collègue';
-        setTimeout(()=>{ lbl.textContent = 'Partagé — synchro en direct'; }, 3000);
-      }
-    }catch(e){ /* pas grave, on retente au prochain cycle */ }
-  }, 4000);
-}
 
 const CLIENTS_KEY = "clients_v1";
 let CLIENTS = ['INEO PRAXEDO','INEO KRAAFT','CONSTRUCTEL'];
@@ -3143,6 +3688,7 @@ function finishWizard(){
 
 // ================= Navigation par menu latéral (pages) =================
 function showPage(pageId){
+  currentPage = pageId; try{ jlog('info','NAVIGATION','Page : '+pageId); }catch(_){}
   document.querySelectorAll('.app-page').forEach(p=>p.classList.remove('active'));
   const target = document.getElementById(pageId);
   if (target) target.classList.add('active');
@@ -3152,6 +3698,7 @@ function showPage(pageId){
   if (pageId === 'planning-section'){ planGoToday(); renderPlanning(); }   // arrive directement sur la semaine en cours
   if (pageId === 'map-section'){ renderDossiersMap(); }
   if (pageId === 'stats-section'){ renderStatsCharts(); }
+  if (pageId === 'securite-section'){ renderSecurityPage(); }
   closeSidebarMobile();
 }
 
@@ -3225,50 +3772,27 @@ document.addEventListener('click', (e)=>{
 
 // ================= Sauvegarde / restauration locale (secours si le stockage en ligne échoue) =================
 document.getElementById('backup-btn').addEventListener('click', ()=>{
-  const fullBackup = {
-    _format: 'itec-backup-v2',
-    items: items,
-    teams: teams,
-    technicians: technicians,
-    teamWeekAssignments: teamWeekAssignments,
-    clients: CLIENTS,
-    clientInfo: CLIENT_INFO,
-    courrierTemplates: courrierTemplates,
-    cityCoords: CITY_COORDS,
-  };
-  const blob = new Blob([JSON.stringify(fullBackup, null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `sauvegarde_complete_${TODAY_ISO}.json`;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  const name = `sauvegarde_complete_${todayNow()}.json`;
+  downloadText(name, JSON.stringify(buildFullBackup(), null, 2), 'application/json');
+  jlog('info','SAUVEGARDE_MANUELLE','Copie téléchargée : '+name+' ('+items.length+' dossiers)');
 });
+// Restauration SÛRE : elle FUSIONNE, elle ne remplace jamais toute la plateforme.
 function restoreFromFile(file){
+  if (writeLocked){ alert("Restauration impossible tant que les dossiers n'ont pas été chargés (ou après une fermeture pour inactivité). Rechargez la page."); return; }
   const reader = new FileReader();
-  reader.onload = ()=>{
+  reader.onload = async ()=>{
     let data;
-    try{
-      data = JSON.parse(reader.result);
-    }catch(err){
-      alert("Ce fichier n'est pas une sauvegarde valide (le contenu n'est pas lisible).");
-      return;
-    }
-    if (!Array.isArray(data) && !(data && Array.isArray(data.items))){
-      alert("Ce fichier n'est pas une sauvegarde valide (format inattendu).");
-      return;
-    }
-
-    // à partir d'ici, le fichier est valide : chaque étape est protégée séparément,
-    // pour qu'un raté du stockage ne fasse jamais croire que le fichier était mauvais.
-    try{
-      if (Array.isArray(data)){
-        items = data.map(migrateItem);
-      } else {
-        items = data.items.map(migrateItem);
-      }
-      persist();
-    }catch(e){ console.error('Erreur pendant la restauration des dossiers', e); }
-
+    try{ data = JSON.parse(reader.result); }
+    catch(err){ alert("Ce fichier n'est pas une sauvegarde valide (le contenu n'est pas lisible)."); return; }
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.items) ? data.items : null);
+    if (!list){ alert("Ce fichier n'est pas une sauvegarde valide (format inattendu)."); return; }
+    const plan = planMerge(list);
+    const autres = items.length - plan.differents.length - plan.identiques.length;
+    const msg = `Le fichier contient ${list.length} dossier(s).\n\n• ${plan.nouveaux.length} nouveau(x) : seront AJOUTÉS\n• ${plan.differents.length} déjà présent(s) mais différent(s) : seront REMPLACÉS par la version du fichier\n• ${plan.identiques.length} identique(s) : inchangés\n\nLes ${autres} autres dossiers actuels ne sont PAS touchés.\nUne copie de sécurité est faite avant. Continuer ?`;
+    if (!confirm(msg)) return;
+    await dbSnapshot('avant-restauration', true);
+    try{ applyMerge(plan, plan.differents.length > 0, 'Restauration depuis le fichier '+file.name); }
+    catch(e){ raiseIncident('error','Restauration des dossiers impossible', e, {action:'RESTAURATION'}); return; }
     if (data && !Array.isArray(data)){
       try{ if (Array.isArray(data.teams) && data.teams.length){ teams = data.teams; persistTeams(); } }catch(e){ console.error(e); }
       try{ if (Array.isArray(data.technicians)){ technicians = data.technicians; persistTechnicians(); } }catch(e){ console.error(e); }
@@ -3278,12 +3802,8 @@ function restoreFromFile(file){
       try{ if (data.courrierTemplates && typeof data.courrierTemplates === 'object'){ courrierTemplates = mergeCourrierTemplates(data.courrierTemplates); persistCourrierTemplates(); renderCourrierTemplatesTab(); } }catch(e){ console.error(e); }
       try{ if (data.cityCoords && typeof data.cityCoords === 'object'){ CITY_COORDS = data.cityCoords; persistCityCoords(); } }catch(e){ console.error(e); }
     }
-
-    loadFailedPermanently = false;
-    const banner = document.getElementById('load-error-banner');
-    if (banner) banner.remove();
     renderAll();
-    alert('Sauvegarde restaurée. Vérifie que tout est correct.');
+    alert('Restauration terminée : '+plan.nouveaux.length+' ajouté(s), '+(plan.differents.length ? plan.differents.length+' remplacé(s)' : 'aucun remplacé')+'. Vérifie que tout est correct.');
   };
   reader.readAsText(file);
 }
@@ -3606,7 +4126,225 @@ document.getElementById('btn-export-global').addEventListener('click', ()=>{
   URL.revokeObjectURL(url);
 });
 
-init();
+// ================= Page « Sécurité, sauvegardes & journal » =================
+let jFilter = {niveau:'', q:''}, remoteJournal = [], archivesDb = null, snapsDb = null;
+function pcStateLabel(){
+  if (PC.state === 'ok') return `<span class="gf-good">✓ Actif — dossier « ${gfEsc(PC.handle && PC.handle.name)} »</span>`;
+  if (PC.state === 'need-permission') return '<span class="gf-bad">⚠ Autorisation à redonner (1 clic)</span>';
+  if (PC.state === 'unsupported') return '<span class="gf-bad">Ce navigateur ne sait pas écrire dans un dossier : une sauvegarde est téléchargée chaque jour à la place. Utilisez Chrome ou Edge pour le dossier automatique.</span>';
+  return '<span class="gf-bad">⚠ Pas encore choisi</span>';
+}
+function renderSecurityPage(){
+  const el = document.getElementById('securite-body'); if (!el) return;
+  if (document.activeElement && el.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)){ renderJournalTable(); return; }
+  const cands = archiveCandidates();
+  const incs = INCIDENTS.slice(0,10).map(i=>`<tr><td>${gfEsc(frDT(i.t))}</td><td>${gfEsc(i.id)}</td><td>${gfEsc(i.titre)}<br><small>${gfEsc(i.naturel)}</small></td><td>${gfEsc(i.mail)}</td>
+      <td><button type="button" class="btn-secondary" data-gf="inc-open" data-id="${gfEsc(i.id)}">Rapport</button></td></tr>`).join('') || '<tr><td colspan="5">Aucun incident enregistré sur cet ordinateur. 🎉</td></tr>';
+  el.innerHTML = `
+  <div class="gf-grid">
+    <div class="gf-card"><h3>État de la protection</h3>
+      <ul class="gf-list">
+        <li>Version du site : <b>${gfEsc(APP_VERSION)}</b></li>
+        <li>Dossiers affichés : <b>${items.length}</b> · modifications en attente d'enregistrement : <b>${(()=>{ try{ return countUnsaved(); }catch(_){ return '?'; } })()}</b></li>
+        <li>Dernier enregistrement réussi : <b>${lastSaveOkAt ? gfEsc(frDT(lastSaveOkAt)) : '—'}</b></li>
+        <li>Enregistrement : <b>un dossier = une ligne</b> (une erreur ne peut plus tout effacer) · suppressions jamais définitives</li>
+        <li>Fermeture automatique après <b>20 minutes</b> d'inactivité</li>
+        <li>Connecté : <b>${gfEsc(currentUser||'—')}</b></li>
+        <li>Protection de la base : ${protectionState==='ok' ? '<span class="gf-good">✓ fermée sans connexion</span>' : protectionState==='ouverte' ? '<span class="gf-bad">⚠ ENCORE ouverte à tous — lancer le script SQL de protection dans Supabase</span>' : '<span class="gf-bad">non vérifiée</span>'} <button type="button" class="btn-secondary" data-gf="check-protection">Vérifier</button></li>
+      </ul></div>
+    <div class="gf-card"><h3>Sauvegarde quotidienne sur ce PC</h3>
+      <p>${pcStateLabel()}</p>
+      <p><small>Dossiers créés automatiquement dans le dossier choisi : <code>Sauvegardes/AAAA-MM/</code> (1 fichier par jour + journal), <code>Archives/</code>, <code>Incidents/</code>.</small></p>
+      <p>${PC.supported ? '<button type="button" class="btn-primary" data-gf="pc-choose">'+(PC.handle?'Changer de dossier':'Choisir le dossier')+'</button> ' : ''}
+         ${PC.state==='need-permission' ? '<button type="button" class="btn-primary" data-gf="pc-activate">Activer maintenant</button> ' : ''}
+         <button type="button" class="btn-secondary" data-gf="backup-now">Sauvegarder maintenant</button></p></div>
+    <div class="gf-card"><h3>Archivage hors plateforme (après ${ARCHIVE_AFTER_DAYS} jours)</h3>
+      <p>Dossiers terminés depuis plus de ${ARCHIVE_AFTER_DAYS} jours, prêts à sortir : <b>${cands.length}</b>${cands.length && PC.state!=='ok' ? ' <span class="gf-bad">(dossier PC non activé : rien n\'est retiré)</span>' : ''}</p>
+      <p><button type="button" class="btn-secondary" data-gf="archive-run">Archiver maintenant</button>
+         <label class="btn-secondary gf-file">Réintégrer depuis un fichier…<input type="file" id="gf-reint-file" accept=".json" multiple style="display:none"></label>
+         <button type="button" class="btn-secondary" data-gf="load-archives">Voir les archives conservées en base</button></p>
+      <div id="gf-archives-db">${renderArchivesDb()}</div></div>
+    <div class="gf-card"><h3>Récupération</h3>
+      <p><small>Ces boutons AJOUTENT des dossiers manquants. Ils ne remplacent ni ne suppriment jamais rien.</small></p>
+      <p><button type="button" class="btn-secondary" data-gf="recover-legacy">Récupérer depuis l'ancienne ligne (dossiers_v2)</button>
+         <button type="button" class="btn-secondary" data-gf="load-snaps">Voir les copies quotidiennes de la base</button></p>
+      <div id="gf-snaps">${renderSnapsDb()}</div></div>
+  </div>
+  <div class="gf-card"><h3>Incidents &amp; alertes</h3>
+    <table class="gf-table"><tr><th>Quand</th><th>N°</th><th>Incident</th><th>Alerte mail</th><th></th></tr>${incs}</table>
+    <p><button type="button" class="btn-secondary" data-gf="test-alert">Envoyer un test d'alerte</button> <small>(vérifie que le mail d'alerte fonctionne)</small></p></div>
+  <div class="gf-card"><h3>Journal des actions</h3>
+    <p><select id="gf-j-niveau"><option value="">Tous les niveaux</option><option value="info">Infos</option><option value="warn">Avertissements</option><option value="error">Erreurs</option></select>
+       <input type="text" id="gf-j-q" placeholder="Rechercher (n° de dossier, action…)" value="${gfEsc(jFilter.q)}">
+       <button type="button" class="btn-secondary" data-gf="journal-download">Télécharger (.txt)</button>
+       <button type="button" class="btn-secondary" data-gf="journal-remote">Ajouter les journaux des 7 derniers jours (base)</button></p>
+    <div id="gf-journal-table"></div></div>`;
+  const sel = document.getElementById('gf-j-niveau'); if (sel) sel.value = jFilter.niveau;
+  renderJournalTable();
+}
+function renderArchivesDb(){
+  if (!archivesDb) return '';
+  const rows = archivesDb.filter(a=>!items.some(i=>i.id===a.item.id)).map(a=>`<tr><td>${gfEsc(a.item.nd||a.item.id)}</td><td>${gfEsc(a.item.ville||'')}</td><td>${gfEsc((a.archiveLe||'').slice(0,10))}</td><td><button type="button" class="btn-secondary" data-gf="reint-db" data-id="${gfEsc(a.item.id)}">Réintégrer</button></td></tr>`).join('');
+  return rows ? `<table class="gf-table"><tr><th>Dossier</th><th>Ville</th><th>Archivé le</th><th></th></tr>${rows}</table>` : '<p><small>Aucune archive conservée en base.</small></p>';
+}
+function renderSnapsDb(){
+  if (!snapsDb) return '';
+  return snapsDb.length ? `<table class="gf-table"><tr><th>Copie</th><th></th></tr>${snapsDb.map(k=>`<tr><td>${gfEsc(k.replace(SNAP_PREFIX,''))}</td><td><button type="button" class="btn-secondary" data-gf="merge-snap" data-key="${gfEsc(k)}">Ajouter les dossiers manquants</button></td></tr>`).join('')}</table>` : '<p><small>Aucune copie quotidienne en base pour l\'instant.</small></p>';
+}
+function renderJournalTable(){
+  const box = document.getElementById('gf-journal-table'); if (!box) return;
+  const all = remoteJournal.length ? remoteJournal.concat(JOURNAL.filter(e=>!remoteJournal.some(r=>r.t===e.t && r.s===e.s && r.action===e.action))) : JOURNAL.slice();
+  all.sort((a,b)=>a.t < b.t ? 1 : -1);
+  const q = (jFilter.q||'').toLowerCase();
+  const list = all.filter(e=>(!jFilter.niveau || e.niveau === jFilter.niveau) && (!q || (e.action+' '+e.detail+' '+(e.dossier||'')).toLowerCase().includes(q))).slice(0,300);
+  box.innerHTML = `<table class="gf-table"><tr><th>Heure</th><th>Niveau</th><th>Action</th><th>Détail</th></tr>${list.map(e=>`<tr class="gf-${gfEsc(e.niveau)}"><td>${gfEsc(frDT(e.t))}</td><td>${gfEsc(e.niveau)}</td><td>${gfEsc(e.action)}</td><td>${gfEsc(e.detail)}${e.technique?'<br><small>🔧 '+gfEsc(e.technique)+'</small>':''}${e.naturel?'<br><small>💬 '+gfEsc(e.naturel)+'</small>':''}</td></tr>`).join('') || '<tr><td colspan="4">Aucune ligne.</td></tr>'}</table>`;
+}
+let liveTimer = null;
+function renderJournalLive(){ if (currentPage !== 'securite-section') return; clearTimeout(liveTimer); liveTimer = setTimeout(renderJournalTable, 400); }
+
+document.getElementById('securite-body').addEventListener('input', e=>{ if (e.target.id === 'gf-j-q'){ jFilter.q = e.target.value; renderJournalTable(); } });
+document.getElementById('securite-body').addEventListener('change', async e=>{
+  if (e.target.id === 'gf-j-niveau'){ jFilter.niveau = e.target.value; renderJournalTable(); }
+  if (e.target.id === 'gf-reint-file'){
+    const files = [...e.target.files]; const payloads = [];
+    for (const f of files){ try{ payloads.push(JSON.parse(await f.text())); }catch(err){ jlog('warn','REINTEGRATION','Fichier illisible : '+f.name); } }
+    const n = await reintegrate(payloads, 'fichier(s) d\'archive'); alert(n+' dossier(s) remis dans la plateforme.'); e.target.value = '';
+  }
+});
+async function gfAction(act, el){
+  if (act === 'pc-choose') return pcChoose();
+  if (act === 'check-protection') return checkProtection();
+  if (act === 'pc-activate') return pcActivate();
+  if (act === 'backup-now'){ if (PC.state==='ok'){ await dailyBackupPc(true); alert('Sauvegarde écrite dans le dossier du PC.'); } else { downloadText(`sauvegarde_complete_${todayNow()}.json`, JSON.stringify(buildFullBackup(),null,2), 'application/json'); jlog('info','SAUVEGARDE_MANUELLE','Copie téléchargée'); } return; }
+  if (act === 'archive-run'){ const r = await archiveOutRun(true); if (r.n) alert(r.n+' dossier(s) sorti(s) de la plateforme.'); else if (PC.state==='ok') alert('Aucun dossier à sortir pour l\'instant.'); return renderSecurityPage(); }
+  if (act === 'load-archives'){
+    try{ const r = await KV().select('key,value').like('key', ARCH_PREFIX+'%').limit(300); if (r.error) throw r.error;
+      archivesDb = r.data.map(x=>{ try{ return JSON.parse(x.value); }catch(_){ return null; } }).filter(x=>x && x.item); }
+    catch(e){ raiseIncident('warn','Lecture des archives impossible', e, {action:'ARCHIVES'}); }
+    const box = document.getElementById('gf-archives-db'); if (box) box.innerHTML = renderArchivesDb(); return;
+  }
+  if (act === 'reint-db'){ const a = (archivesDb||[]).find(x=>x.item.id === el.dataset.id); if (a){ await reintegrate([a], 'archive en base'); renderSecurityPage(); } return; }
+  if (act === 'recover-legacy') return recoverFromLegacy();
+  if (act === 'load-snaps'){
+    try{ const r = await KV().select('key').like('key', SNAP_PREFIX+'%').order('key', {ascending:false}).limit(60); if (r.error) throw r.error; snapsDb = r.data.map(x=>x.key); }
+    catch(e){ raiseIncident('warn','Lecture des copies de la base impossible', e, {action:'COPIES'}); }
+    const box = document.getElementById('gf-snaps'); if (box) box.innerHTML = renderSnapsDb(); return;
+  }
+  if (act === 'merge-snap'){
+    try{
+      const r = await KV().select('value').eq('key', el.dataset.key).maybeSingle(); if (r.error) throw r.error;
+      const data = JSON.parse(r.data.value); const plan = planMerge(Array.isArray(data) ? data : data.items);
+      if (!plan.nouveaux.length){ alert('Cette copie ne contient aucun dossier absent de la plateforme.'); return; }
+      if (!confirm(`Cette copie contient ${plan.nouveaux.length} dossier(s) absent(s) de la plateforme. Les ajouter ? (rien n'est remplacé)`)) return;
+      applyMerge(plan, false, 'Copie de la base '+el.dataset.key);
+    }catch(e){ raiseIncident('error','Fusion de la copie impossible', e, {action:'COPIES'}); }
+    return;
+  }
+  if (act === 'inc-open') return openIncidentReport(el.dataset.id);
+  if (act === 'test-alert'){
+    const inc = raiseIncident('error','TEST d\'alerte (aucun problème réel)', new Error('Test déclenché volontairement depuis la page Sécurité'), {action:'TEST'});
+    return inc;
+  }
+  if (act === 'journal-download') return downloadText(`journal_itec_${todayNow()}.txt`, journalAsText(), 'text/plain;charset=utf-8');
+  if (act === 'journal-remote'){
+    try{
+      const r = await KV().select('key,value').like('key', JOURNAL_PREFIX+'%').gte('key', JOURNAL_PREFIX+isoDaysAgo(7)).limit(200); if (r.error) throw r.error;
+      remoteJournal = []; for (const x of r.data){ try{ remoteJournal.push(...JSON.parse(x.value)); }catch(_){} }
+      renderJournalTable();
+    }catch(e){ raiseIncident('warn','Lecture des journaux de la base impossible', e, {action:'JOURNAL'}); }
+  }
+}
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-gf]'); if (b){ gfAction(b.dataset.gf, b).catch(err=>raiseIncident('error','Action « '+b.dataset.gf+' » en échec', err, {action:'SECURITE'})); return; }
+  const ib = e.target.closest('[data-gf-inc]');
+  if (ib){ if (ib.dataset.gfInc === 'open') openIncidentReport(ib.dataset.id); else document.getElementById('incident-banner').style.display = 'none'; }
+});
+window.__GF = {get items(){return items;}, get savedMap(){return savedMap;}, JOURNAL, INCIDENTS, PC, flushSave, checkIdle, lockForInactivity, archiveOutRun, archiveCandidates, syncOnce, runDailyTasks, dailyBackupPc, planMerge, raiseIncident, explainError, recoverFromLegacy, dbSnapshot, get locked(){return locked;}, get writeLocked(){return writeLocked;}, setLastActivity(t){ lastActivity = t; }, reintegrate, applyRemote};
+
+// ================= Connexion obligatoire (protection de la base) =================
+// La base n'est plus ouverte à tout le monde : il faut un compte (créé par l'administratrice dans
+// Supabase) ET figurer dans la liste « itec_autorises ». Voir sql/1-securiser-la-base.sql.
+let appStarted = false, manualLogout = false, currentUser = '', sessionLost = false;
+let protectionState = 'inconnu';       // 'ok' = base fermée sans connexion · 'ouverte' = ENCORE accessible à tous · 'inconnu'
+function showLogin(message){
+  const ov = document.getElementById('login-overlay'); if (!ov) return;
+  ov.style.display = 'flex';
+  const m = document.getElementById('login-msg'); if (m) m.textContent = message || '';
+  setTimeout(()=>{ const e = document.getElementById('login-email'); if (e) e.focus(); }, 50);
+}
+function hideLogin(){ const ov = document.getElementById('login-overlay'); if (ov) ov.style.display = 'none'; }
+function loginErrorText(e){
+  const m = String((e && e.message) || '');
+  if (/Invalid login credentials/i.test(m)) return 'E-mail ou mot de passe incorrect.';
+  if (/Email not confirmed/i.test(m)) return "Ce compte n'est pas encore confirmé : demandez à l'administratrice de le valider dans Supabase.";
+  if (/rate limit|too many/i.test(m)) return 'Trop de tentatives : patientez quelques minutes avant de réessayer.';
+  if (/Failed to fetch|network/i.test(m)) return 'Connexion impossible : vérifiez votre accès internet.';
+  return 'Connexion impossible (' + m + ').';
+}
+document.getElementById('login-form').addEventListener('submit', async ev=>{
+  ev.preventDefault();
+  const email = document.getElementById('login-email').value.trim(), pw = document.getElementById('login-pw').value;
+  const btn = document.getElementById('login-btn'), msg = document.getElementById('login-msg');
+  if (!email || !pw){ msg.textContent = 'Saisissez votre e-mail et votre mot de passe.'; return; }
+  btn.disabled = true; msg.textContent = 'Connexion…';
+  try{
+    const {data, error} = await _sb.auth.signInWithPassword({email, password: pw});
+    if (error) throw error;
+    document.getElementById('login-pw').value = '';
+    currentUser = (data && data.user && data.user.email) || email;
+    jlog('info','CONNEXION','Connexion de '+currentUser);
+    hideLogin();
+    if (sessionLost){ location.reload(); return; }
+    if (!appStarted){ appStarted = true; init(); }
+  }catch(e){
+    msg.textContent = loginErrorText(e);
+    jlog('warn','CONNEXION_ECHEC','Échec de connexion pour « '+email+' »', {technique: explainError(e).technique});
+  }finally{ btn.disabled = false; }
+});
+async function startApp(){
+  let session = null;
+  try{ const r = await _sb.auth.getSession(); session = r && r.data && r.data.session; }
+  catch(e){ jlog('warn','CONNEXION','Lecture de la session impossible', {technique: explainError(e).technique}); }
+  if (!session){ showLogin(''); return; }
+  currentUser = (session.user && session.user.email) || ''; appStarted = true;
+  jlog('info','CONNEXION','Session reprise : '+currentUser);
+  init();
+}
+async function accessToken(){
+  try{ const r = await _sb.auth.getSession(); return (r && r.data && r.data.session && r.data.session.access_token) || ''; }catch(_){ return ''; }
+}
+// Session perdue en cours de route (expirée, révoquée, déconnexion ailleurs) : on ne laisse plus rien s'écrire.
+function handleSessionLost(){
+  if (!appStarted || manualLogout || sessionLost) return;
+  sessionLost = true; locked = true; writeLocked = true;
+  jlog('error','SESSION_PERDUE','La connexion à la base a été fermée : modifications bloquées jusqu\'à reconnexion');
+  let unsaved = 0; try{ unsaved = countUnsaved(); }catch(_){}
+  if (unsaved){
+    try{ downloadText(`SECOURS_session_${compactStamp()}.json`, JSON.stringify(buildFullBackup(), null, 2), 'application/json'); }catch(_){}
+  }
+  showLogin(unsaved ? 'Votre session a expiré. '+unsaved+' modification(s) n\'avaient pas pu être enregistrée(s) : une copie de secours vient d\'être téléchargée. Reconnectez-vous.' : 'Votre session a expiré. Reconnectez-vous pour continuer.');
+}
+try{ _sb.auth.onAuthStateChange((event)=>{ if (event === 'SIGNED_OUT') handleSessionLost(); }); }catch(e){ console.warn('auth listener', e); }
+document.getElementById('logout-btn-side').addEventListener('click', async ()=>{
+  if (!confirm('Se déconnecter ? Votre travail est enregistré avant la déconnexion.')) return;
+  manualLogout = true; clearTimeout(saveTimer);
+  try{ await flushSave(); await waitSaveDone(10000); }catch(_){}
+  jlog('info','DECONNEXION','Déconnexion de '+currentUser); try{ await flushJournal(); }catch(_){}
+  try{ await _sb.auth.signOut(); }catch(_){}
+  location.reload();
+});
+// Vérifie, avec une connexion SANS compte, que la base est bien fermée.
+async function checkProtection(){
+  try{
+    const anon = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {auth:{persistSession:false, autoRefreshToken:false, detectSessionInUrl:false, storageKey:'itec-test-anonyme'}});
+    const r = await anon.from('dossiers_kv').select('key').limit(1);
+    if (r.error || !r.data || r.data.length === 0){ protectionState = 'ok'; jlog('info','PROTECTION','Contrôle : la base refuse l\'accès sans connexion ✓'); }
+    else { protectionState = 'ouverte'; jlog('warn','PROTECTION','⚠ La base est ENCORE lisible sans connexion : lancer sql/1-securiser-la-base.sql dans Supabase'); }
+  }catch(e){ protectionState = 'inconnu'; jlog('warn','PROTECTION','Contrôle de protection impossible', {technique: explainError(e).technique}); }
+  try{ renderSecurityPage(); }catch(_){}
+}
+
+startApp();
 </script>
 
 </body>
