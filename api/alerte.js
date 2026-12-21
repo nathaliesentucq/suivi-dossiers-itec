@@ -1,14 +1,16 @@
 // Service d'alerte par mail du site « Suivi dossiers I-Tec » (fonction Vercel).
-// Reçoit un incident envoyé par le site et l'envoie par mail via Resend (https://resend.com).
+// Reçoit un incident envoyé par le site et l'envoie PAR GMAIL (nodemailer).
 //
 // À configurer UNE FOIS dans Vercel (Settings → Environment Variables) :
-//   RESEND_API_KEY = la clé secrète Resend (commence par « re_ »)
-//   ALERT_TO       = l'adresse qui doit recevoir les alertes
-//   ALERT_FROM     = (facultatif) expéditeur, par défaut « I-TEC Suivi <onboarding@resend.dev> »
+//   GMAIL_USER         = l'adresse Gmail qui envoie (ex. ton adresse Gmail)
+//   GMAIL_APP_PASSWORD = un « mot de passe d'application » Google de 16 lettres (PAS ton mot de passe Gmail)
+//   ALERT_TO           = (facultatif) adresse qui reçoit les alertes, par défaut GMAIL_USER
 //   SUPABASE_URL, SUPABASE_ANON_KEY = adresse et clé publique de ton projet Supabase : elles servent à
-//                    vérifier que l'appel vient d'une personne CONNECTÉE (sinon n'importe qui pourrait
-//                    faire envoyer des mails). Sans elles, seule l'origine du site est contrôlée.
-// Aucune clé n'est écrite dans ce fichier.
+//                        vérifier que l'appel vient d'une personne CONNECTÉE (sinon n'importe qui pourrait
+//                        faire envoyer des mails). Sans elles, seule l'origine du site est contrôlée.
+// Aucun mot de passe n'est écrit dans ce fichier.
+
+const nodemailer = require('nodemailer');
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
@@ -16,9 +18,10 @@ const clip = (s, n) => String(s == null ? '' : s).slice(0, n);
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
 
-  const key = process.env.RESEND_API_KEY;
-  const to = process.env.ALERT_TO;
-  if (!key || !to) return res.status(503).json({ error: 'Alerte mail non configurée (variables RESEND_API_KEY / ALERT_TO manquantes)' });
+  const user = process.env.GMAIL_USER;
+  const pass = (process.env.GMAIL_APP_PASSWORD || '').replace(/\s+/g, '');
+  const to = process.env.ALERT_TO || user;
+  if (!user || !pass) return res.status(503).json({ error: 'Alerte mail non configurée (variables GMAIL_USER / GMAIL_APP_PASSWORD manquantes)' });
 
   // Seul le site lui-même peut appeler ce service
   const origin = req.headers.origin || '';
@@ -61,14 +64,11 @@ module.exports = async (req, res) => {
   const text = lignes.map(([k, v]) => `${k} : ${clip(v, 1500)}`).join('\n') + '\n\nJournal :\n' + clip(b.journal, 5000);
 
   try {
-    const r = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.ALERT_FROM || 'I-TEC Suivi <onboarding@resend.dev>', to: [to], subject, html, text }),
-    });
-    if (!r.ok) return res.status(502).json({ error: 'Le service mail a refusé l\'envoi (HTTP ' + r.status + ')' });
+    const transporter = nodemailer.createTransport({ service: 'gmail', auth: { user, pass } });
+    await transporter.sendMail({ from: `"I-TEC Suivi" <${user}>`, to, subject, text, html });
     return res.status(200).json({ ok: true });
   } catch (e) {
-    return res.status(502).json({ error: 'Service mail injoignable' });
+    const refus = /Invalid login|Username and Password not accepted|535|auth/i.test(String(e && e.message));
+    return res.status(502).json({ error: refus ? 'Gmail a refusé la connexion (mot de passe d\'application incorrect ?)' : 'Envoi du mail impossible' });
   }
 };

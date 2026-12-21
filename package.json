@@ -1,0 +1,7 @@
+{
+  "name": "suivi-dossiers-itec",
+  "private": true,
+  "dependencies": {
+    "nodemailer": "^10.6.10"
+  }
+}
